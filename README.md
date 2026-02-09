@@ -1,4 +1,4 @@
-# FlashWavLMAttention
+# WavLM Flash Attention
 
 This directory contains a standalone, high-performance implementation of WavLM Attention using OpenAI Triton. It is designed to be a drop-in replacement for HuggingFace Transformers' `WavLMModel` to significantly reduce memory usage and increase inference speed, especially for long audio sequences.
 
@@ -87,9 +87,9 @@ for b in 0..B, h in 0..H:
 
 ## Structure
 
-*   `wavlm_flash_attn.py`: The core Triton kernel implementation.
-*   `wavlm_triton_attention.py`: A `torch.nn.Module` wrapper that inherits from `transformers.WavLMAttention` and uses the Triton kernel.
-*   `patch_wavlm.py`: Utilities to patch a `WavLMModel` instance in-place.
+*   `ops.py`: The core Triton kernel implementation.
+*   `attention.py`: A `torch.nn.Module` wrapper (`WavLMFlashAttention`) that inherits from `transformers.WavLMAttention` and uses the Triton kernel.
+*   `patch.py`: Utilities to patch a `WavLMModel` instance in-place.
 *   `test_correctness.py`: Script to verify numerical correctness against the original implementation.
 *   `benchmark.py`: Script to benchmark memory and speed improvements.
 
@@ -103,13 +103,13 @@ for b in 0..B, h in 0..H:
 
 ### How to use
 
-Simply import `apply_memory_optimization` and pass your WavLM model to it.
+Simply import `enable_flash_attention` and pass your WavLM model to it.
 
 ```python
 import torch
 from transformers import WavLMModel
-# Make sure FlashWavLMAttention is in your PYTHONPATH
-from FlashWavLMAttention.patch_wavlm import apply_memory_optimization
+# Make sure wavlm_flash_attn is in your PYTHONPATH
+from wavlm_flash_attn.patch import enable_flash_attention
 
 # 1. Load your model
 model = WavLMModel.from_pretrained("microsoft/wavlm-base-plus")
@@ -118,7 +118,7 @@ model = model.cuda()
 # 2. Apply optimization (In-place)
 # This replaces all WavLMAttention layers with the Triton version
 # And patches the encoder to support memory-efficient weighted sum
-apply_memory_optimization(model)
+enable_flash_attention(model)
 
 # 3. Run inference as usual
 input_values = torch.randn(1, 16000).cuda()

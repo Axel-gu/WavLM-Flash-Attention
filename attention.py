@@ -3,9 +3,9 @@ import torch.nn as nn
 import math
 from typing import Optional, Tuple
 from transformers.models.wavlm.modeling_wavlm import WavLMAttention
-from .wavlm_flash_attn import wavlm_flash_attn_func
+from .ops import wavlm_flash_attn_func
 
-class WavLMAttentionTriton(WavLMAttention):
+class WavLMFlashAttention(WavLMAttention):
     """
     WavLMAttention with Triton-optimized forward pass.
     Inherits from WavLMAttention to maintain compatibility and state_dict structure.

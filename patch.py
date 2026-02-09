@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 from typing import Optional, Tuple
 from transformers.modeling_outputs import BaseModelOutput
-from .wavlm_triton_attention import WavLMAttentionTriton
+from .attention import WavLMFlashAttention
 
 def memory_efficient_encoder_forward(
     encoder_module,
@@ -105,20 +105,20 @@ def memory_efficient_encoder_forward(
 
 def replace_wavlm_attention(model):
     """
-    Replaces WavLMAttention modules with WavLMAttentionTriton in a HuggingFace WavLMModel.
+    Replaces WavLMAttention modules with WavLMFlashAttention in a HuggingFace WavLMModel.
     """
     count = 0
     replacements = []
     
     for name, module in model.named_modules():
         # Check if it's WavLMAttention but NOT our Triton version
-        if "WavLMAttention" in module.__class__.__name__ and "Triton" not in module.__class__.__name__:
+        if "WavLMAttention" in module.__class__.__name__ and "Flash" not in module.__class__.__name__:
             # Basic duck typing to ensure it's the attention module
             if hasattr(module, "q_proj") and hasattr(module, "k_proj") and hasattr(module, "v_proj"):
                 replacements.append((name, module))
 
     for name, module in replacements:
-        # print(f"Replacing {name} with WavLMAttentionTriton")
+        # print(f"Replacing {name} with WavLMFlashAttention")
         
         # Create new module
         # Note: WavLMAttention in transformers usually takes config, but we can init with kwargs 
@@ -126,7 +126,7 @@ def replace_wavlm_attention(model):
         # OR it takes config.
         # Based on my inspection: (self, embed_dim: int, num_heads: int, ...)
         
-        new_module = WavLMAttentionTriton(
+        new_module = WavLMFlashAttention(
             embed_dim=module.embed_dim,
             num_heads=module.num_heads,
             dropout=module.dropout,
@@ -150,9 +150,9 @@ def replace_wavlm_attention(model):
         setattr(parent, child_name, new_module)
         count += 1
             
-    print(f"Replaced {count} attention layers with WavLMAttentionTriton.")
+    print(f"Replaced {count} attention layers with WavLMFlashAttention.")
 
-def apply_memory_optimization(model):
+def enable_flash_attention(model):
     """
     Applies both Attention replacement and O(1) memory encoder forward.
     """

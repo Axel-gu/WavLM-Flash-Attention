@@ -1,7 +1,7 @@
 import torch
 import time
 from transformers import WavLMModel, WavLMConfig
-from FlashWavLMAttention.patch_wavlm import apply_memory_optimization
+from wavlm_flash_attn.patch import enable_flash_attention
 
 def benchmark():
     print("--- Benchmarking WavLM Memory & Speed ---")
@@ -60,7 +60,7 @@ def benchmark():
     # 2. Optimized Phase
     print("\nRunning Optimized Benchmark...")
     model = WavLMModel(config)
-    apply_memory_optimization(model)
+    enable_flash_attention(model)
     model.to(device)
     model.eval()
     
@@ -177,7 +177,7 @@ def benchmark():
     # 2. Optimized Padded
     print("Running Optimized Padded...")
     model = WavLMModel(config)
-    apply_memory_optimization(model)
+    enable_flash_attention(model)
     model.to(device)
     model.eval()
     

@@ -2,7 +2,7 @@ import torch
 from transformers import WavLMModel, WavLMConfig
 import time
 import os
-from FlashWavLMAttention.patch_wavlm import apply_memory_optimization
+from wavlm_flash_attn.patch import enable_flash_attention
 
 def test_correctness():
     print("--- Testing WavLM Correctness ---")
@@ -33,7 +33,7 @@ def test_correctness():
         hidden_base = outputs_base.last_hidden_state
         
     print("Applying Optimization...")
-    apply_memory_optimization(model)
+    enable_flash_attention(model)
     
     print("Running Optimized...")
     with torch.no_grad():
@@ -99,7 +99,7 @@ def test_correctness_with_padding():
         hidden_base = outputs_base.last_hidden_state
         
     print("Applying Optimization...")
-    apply_memory_optimization(model)
+    enable_flash_attention(model)
     
     print("Running Optimized with Padding...")
     with torch.no_grad():
@@ -136,7 +136,7 @@ def test_memory_weighted_sum():
     config = WavLMConfig.from_pretrained("microsoft/wavlm-base-plus")
     config.num_hidden_layers = 4
     model = WavLMModel(config)
-    apply_memory_optimization(model)
+    enable_flash_attention(model)
     model.to("cuda")
     model.eval()
     
